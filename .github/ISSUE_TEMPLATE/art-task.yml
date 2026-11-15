@@ -1,5 +1,5 @@
-name: 美术任务
-description: 添加一项美术 / 音频任务，会显示在任务清单网页的「美术任务」板块
+name: 美术任务（Assignment 1）
+description: 添加一项 Assignment 1 的美术 / 音频任务，会显示在 Assignment 1 页面的「美术任务」板块
 title: "[美术] "
 labels: ["art"]
 body:
