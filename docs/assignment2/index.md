@@ -84,7 +84,7 @@ description: Platformer Beta · 两种敌人、A* 寻路、F5/F6 存档读档、
 
 | # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
 |---|---|---|---|---|---|
-| 30 | ⬜ | | Release 打包 `YanAnd-Platformer-Beta.zip` | `GameDev-Release\make_release.ps1`（改名为 Beta） | Game.exe（Release）、config.xml、Assets/、需要的 DLL、LICENSE、README.md；不能有多余文件 |
+| 30 | ⬜ | | Release 打包 `YanAnd-Platformer-Beta.zip` | 无 | Game.exe（Release）、config.xml、Assets/、需要的 DLL、LICENSE、README.md；不能有多余文件 |
 | 31 | ⬜ | | README + 发布说明 | GitHub Release 页面 | 游戏介绍、玩法、调试键、本次实现的功能、额外功能。**这次自己写，不要用自动生成的 PR 列表** |
 | 32 | ⬜ | | 一页分工说明 + URL 文本文件 | 本页的 Issue 记录、提交历史 | 上传到 Atenea 的「Assignment 2」；Assignment 1 漏交过，这次别忘 |
 | 33 | ⬜ | | 在没装 VS 的电脑上测试 zip | 解压后直接运行 | 按老师的测试流程走一遍：寻路、F9 路径、F5/F6、检查点、感知、帧率 |
