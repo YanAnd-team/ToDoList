@@ -1,130 +1,130 @@
 ---
-title: Assignment 1 — 移动与平台
-description: Platformer Alpha · 玩家能力、地图碰撞、调试键与发布打包
+title: Assignment 1 — Movement and platforms
+description: Platformer Alpha · player abilities, map collisions, debug keys and the release build
 ---
 
 <link rel="stylesheet" href="{{ '/assets/tasks.css' | relative_url }}">
 
-[← 返回主页]({{ '/' | relative_url }}){: .back-home}
+[← Home]({{ '/' | relative_url }}){: .back-home} · [中文]({{ '/zh/assignment1/' | relative_url }}){: .lang-switch}
 
-# Assignment 1 — 任务清单
+# Assignment 1 — Task list
 
-[编程任务](#coding) · [美术任务](#art) · [依赖关系](#deps)
+[Coding tasks](#coding) · [Art tasks](#art) · [Dependencies](#deps)
 
-# 编程任务 {#coding}
+# Coding tasks {#coding}
 
-对照作业要求（*GameDevelopment_Assignment1.pdf*）和老师的引擎模板整理的**编程任务**，按由易到难排列。美术任务在下方的[美术任务](#art)板块，关卡设计和 README 文案不在此页。
+The **coding tasks**, taken from the assignment brief (*GameDevelopment_Assignment1.pdf*) and the teacher's engine template, ordered from easiest to hardest. Art tasks are in the [Art tasks](#art) section below; level design and the README text are not on this page.
 
-玩家能力：**二段跳**、**冲刺**、**贴墙下滑 + 贴墙跳**（必须跳到对面的墙才能再次贴墙/贴墙跳，落地后重置）。
+Player abilities: **double jump**, **dash**, **wall slide + wall jump** (the player must jump to the opposite wall before sliding or wall-jumping again; landing resets this).
 
-**状态图例：** ⬜ 未开始 · 🟨 进行中（已分配负责人） · ✅ 完成（Issue 已关闭）
+**Status legend:** ⬜ not started · 🟨 in progress (owner assigned) · ✅ done (issue closed)
 
-**怎么用：** 点某一行的 **⬜ 认领**，会打开一个已经填好标题的 GitHub Issue，提交即可；在 Issue 里分配负责人。做完后点这一行的 **🟨 完成 →**，在打开的 Issue 页面点 *Close issue*，刷新本页状态就会更新。
-
----
-
-## 开工前必读：水平速度的控制权
-
-`Player::GetPhysicsValues()` 在**每帧开头把水平速度清零**（`velocity = { 0, velocity.y }`），再由 `Move()` 重新设置。后果：
-
-- 贴墙跳把角色推离墙的水平速度，下一帧就被清掉；
-- 冲刺的水平速度会被 `Move()` 覆盖。
-
-所以做三个能力之前，要先想清楚「什么时候由玩家输入控制水平速度，什么时候由能力接管」—— 见 **#22**。
+**How to use:** click **⬜ Claim** on a row. It opens a GitHub issue with the title already filled in; submit it, then assign an owner in the issue. When the task is finished, click **🟨 Done →** on the row and click *Close issue* on the issue page. Refresh this page to see the new status.
 
 ---
 
-## 第一档：改几行就能完成
+## Read first: who controls horizontal speed
 
-| # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
-|---|---|---|---|---|---|
-| 1 | ⬜ | | F9 显示碰撞体（替换现在的 F1），默认关闭 | `Physics::PostUpdate()`、成员 `debug`、`SDL_SCANCODE_F9` | 构造函数里 `debug = true` 要改 |
-| 2 | ⬜ | | 删除 Scene 里用方向键移动镜头的代码 | `Scene::Update()` | 模板遗留 |
-| 3 | ⬜ | | 音乐、音效、地图路径移到 `config.xml` | `Scene::Start()`、`Player::Start()`、pugixml `.child().attribute().as_string()` | 参考 `Player::Start()` 读 texture 的写法 |
-| 4 | ⬜ | | 删除测试金币，或改为从地图读取 | `Scene::Awake()` 里的 `Vector2D(200, 672)` | 坐标写死在代码里属于 “poorly implemented” |
-| 5 | ⬜ | | 新能力的参数全部放进 `config.xml` | `Player::Start()` 的读取方式 | `maxJumps`、`dashSpeed`、`dashDuration`、`dashCooldown`、`wallSlideSpeed`、`wallJumpForceX/Y`… 老师会改 config 测试 |
-| 6 | ⬜ | | 标题栏：FPS / 平均 FPS / 上一帧 ms / Vsync 开关 | `Engine::FinishUpdate()`、`window->SetTitle()` | `Render::vsync` 是 private，要加 getter |
+`Player::GetPhysicsValues()` **resets the horizontal speed to zero at the start of every frame** (`velocity = { 0, velocity.y }`), then `Move()` sets it again. As a result:
 
-## 第二档：需要自己设计一点
+- the horizontal push of a wall jump is wiped out on the next frame;
+- the dash speed is overwritten by `Move()`.
 
-| # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
-|---|---|---|---|---|---|
-| 7 | ⬜ | | 角色朝向翻转 | `Render::DrawTexture()`、`SDL_RenderTextureRotated()` 的 flip 参数（`Render.cpp:172` 写死为 `SDL_FLIP_NONE`）、`SDL_FLIP_HORIZONTAL` | 加一个带默认值的参数，其他调用处不用改；贴墙时要朝向墙的反方向 |
-| 8 | ⬜ | | F11 切换 30 FPS 上限 | `Engine::maxFrameDuration`、`Engine::Awake()` 里读 `targetFrameRate` | 记住原来的值才能切回去 |
-| 9 | ⬜ | | H 显示帮助菜单 | `SDL_RenderDebugText()`（SDL3 自带）、`DrawRectangle(..., useCamera=false)` | 模板没有文字渲染；备选：画一张做好的 PNG |
-| 10 | ⬜ | | 碰撞体类型 DAMAGE、PIT | `Physics.h` 的 `enum class ColliderType`、`Player::OnCollision()` | 先只加类型 |
-| 11 | ⬜ | | 地图按图层属性生成不同类型的碰撞体 | `Map::Load()`（`Map.cpp:170` 起）、`Properties::GetProperty()`、`AsString()` | 例：图层属性 `Collision = platform / damage / pit` |
-| 12 | ⬜ | | 动画：idle、move、jump、fall、die、dash、wallslide | Tiled 编辑 `.tsx`、`LoadFromTSX()` 的 aliases、`Animation::SetLoop(false)`、`HasFinishedOnce()` | 换素材后 frame 尺寸会变，碰撞体尺寸跟着 config 走 |
-| 13 | ⬜ | | 玩家碰撞体摩擦力设为 0 | `Physics::CreateCapsule()` 的 shape 定义、Box2D 的 `material.friction` | 否则顶着墙会被摩擦力卡住，干扰贴墙下滑 |
-
-## 第三档：核心玩法逻辑
-
-| # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
-|---|---|---|---|---|---|
-| 14 | ⬜ | | 解析对象层，读取出生点 | `Map::Load()`、pugixml `children("objectgroup")`、`<object>` 的 `x` `y` `name` | 模板只解析 `<layer>`；图块对象的 y 在左下角 |
-| 15 | ⬜ | | 玩家状态机：Idle / Run / Jump / Fall / Dash / WallSlide / Dead | 自定义 `enum class PlayerState` | 每个状态决定：接受哪些输入、播哪个动画、谁控制速度 |
-| 16 | ⬜ | | 地面传感器（脚底） | `physics->AddSensorShape()`（已写好） | 难点：`BeginContact()` 只传 `PhysBody*`，分不出是身体还是传感器碰到的 |
-| 17 | ⬜ | | 左右墙面传感器 | 同 #16 | 用**计数**（进入 +1、离开 −1）而不是 bool，同时碰到多个图块时才不会出错 |
-| 18 | ⬜ | | 合并地图碰撞体 | `Map::Load()` 的碰撞体循环 | 现在每个图块一个矩形，贴墙下滑会在接缝处卡住（ghost collision）；相邻图块合并成长矩形 |
-| 19 | ⬜ | | `Die()` 与 `Respawn()` | `b2Body_SetTransform()`（在 Physics 里封装）、`SetLinearVelocity(0,0)` | 碰撞回调里只设标志，在 `Update()` 里传送；死亡动画期间锁输入；复活时重置跳跃次数、冲刺冷却、上次贴的墙、状态、镜头 |
-| 20 | ⬜ | | 镜头钳制在地图范围内 + 竖直跟随 | `Player::UpdateCamera()`、`Scene::SetCameraX/Y()`、`map->GetMapSizeInPixels()`、`std::clamp` | `camera.x` 是负数，注意符号 |
-| 21 | ⬜ | | F10 上帝模式 | `b2Body_SetGravityScale()`、W/S 上下移动、`OnCollision` 跳过死亡 | 进入时中断冲刺和贴墙，退出时恢复重力 |
-| 22 | ⬜ | | 重构水平速度的控制权 | `GetPhysicsValues()`、`Move()`、`ApplyPhysics()` | 见页首说明 |
-| 23 | ⬜ | | 帧率无关测试（16 / 32 / 64） | `config.xml` 的 `targetFrameRate`、`Physics.cpp` 的 `FIXED_TIMESTEP`、`MAX_STEPS` | 冲刺时长、冷却等所有计时器都用 dt 累加；最后再测一遍 |
-
-## 第四档：三个能力与架构
-
-| # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
-|---|---|---|---|---|---|
-| 24 | ⬜ | | 二段跳 | `jumpCount`、`maxJumps`、先 `SetYVelocity(0)` 再 `ApplyLinearImpulseToCenter()` | 依赖 #16；落地重置；决定贴墙时是否也重置 |
-| 25 | ⬜ | | 冲刺 | `dashTimer`、`dashCooldown`、`SetGravityScale(0)`、`SetLinearVelocity` | 依赖 #15、#22；定规则：空中几次、何时恢复、能否向上冲 |
-| 26 | ⬜ | | 贴墙下滑 | 墙面传感器（#17）、`GetYVelocity()`、`SetYVelocity()` | 条件：空中 + 碰墙 + 下落中；把下落速度限制在 `wallSlideSpeed`。**+y 向下** |
-| 27 | ⬜ | | 贴墙跳 | 冲量（向上 + 离墙方向）、短暂的输入锁定 | 不锁输入的话，按着朝墙方向键会马上被拉回墙上 |
-| 28 | ⬜ | | 左右墙交替规则 | `lastWallSide = LEFT / RIGHT / NONE` | 当前墙方向 ≠ `lastWallSide` 才能贴墙跳；落地重置为 NONE；决定同一面墙是「贴不上」还是「能贴不能跳」 |
-| 29 | ⬜ | | F9 显示「逻辑」 | `Physics::PostUpdate()`、`SDL_RenderDebugText()` | 状态名、传感器计数、跳跃次数、冲刺冷却、出生点 |
-| 30 | ⬜ | | 关卡卸载 / 加载（为 Assignment 2 准备） | 新写 `Map::Unload()`，记录 `PhysBody*` 并 `physics->DeletePhysBody()`；`entityManager->DestroyEntity()`；`Scene::LoadLevel(n)` | 现在 `Map::CleanUp()` 和 `Player::CleanUp()` 都不销毁碰撞体 |
-| 31 | ⬜ | | Release 打包 | `.vcxproj` 的 `TargetName = Game`、PostBuild 的 xcopy、Release 版 DLL | Release 用 `box2d.dll` 而非 `box2dd.dll`；在没装 VS 的电脑上测试 |
+So before building the three abilities, decide when player input controls horizontal speed and when an ability takes over. See **#22**.
 
 ---
 
-# 美术任务 {#art}
+## Tier 1: a few lines each
 
-点 **＋** 在 GitHub 上新建一个美术任务（会自动带上 `art` 标签），刷新本页就能看到。还没人负责的任务会显示 **⬜ 认领**，点它打开 Issue，在右侧 Assignees 点 *assign yourself* 即可；做完后点 **🟨 完成 →**，在 Issue 页面点 *Close issue*，状态就会变成 ✅。
+| # | Status | Owner | Task | Useful resources | Hints |
+|---|---|---|---|---|---|
+| 1 | ⬜ | | F9 shows colliders (replaces the current F1), off by default | `Physics::PostUpdate()`, member `debug`, `SDL_SCANCODE_F9` | The constructor sets `debug = true`; change it |
+| 2 | ⬜ | | Remove the arrow-key camera movement in Scene | `Scene::Update()` | Left over from the template |
+| 3 | ⬜ | | Move music, sound and map paths into `config.xml` | `Scene::Start()`, `Player::Start()`, pugixml `.child().attribute().as_string()` | Follow how `Player::Start()` reads the texture |
+| 4 | ⬜ | | Remove the test coin, or read it from the map | `Vector2D(200, 672)` in `Scene::Awake()` | Hard-coded positions count as “poorly implemented” |
+| 5 | ⬜ | | Put every new ability parameter in `config.xml` | How `Player::Start()` reads values | `maxJumps`, `dashSpeed`, `dashDuration`, `dashCooldown`, `wallSlideSpeed`, `wallJumpForceX/Y`… The teacher changes the config when testing |
+| 6 | ⬜ | | Title bar: FPS / average FPS / last frame ms / Vsync on-off | `Engine::FinishUpdate()`, `window->SetTitle()` | `Render::vsync` is private; add a getter |
 
-<div id="art-tasks" data-repo="{{ site.github.repository_nwo }}" data-code-prefix="编程" data-art-exclude="A2,A3" data-art-template="art-task.yml">
+## Tier 2: needs a little design
+
+| # | Status | Owner | Task | Useful resources | Hints |
+|---|---|---|---|---|---|
+| 7 | ⬜ | | Flip the character to face its direction | `Render::DrawTexture()`, the flip argument of `SDL_RenderTextureRotated()` (hard-coded to `SDL_FLIP_NONE` at `Render.cpp:172`), `SDL_FLIP_HORIZONTAL` | Add a parameter with a default value so other callers don't change; on a wall, face away from the wall |
+| 8 | ⬜ | | F11 toggles a 30 FPS cap | `Engine::maxFrameDuration`, `targetFrameRate` read in `Engine::Awake()` | Keep the original value so you can switch back |
+| 9 | ⬜ | | H shows a help menu | `SDL_RenderDebugText()` (built into SDL3), `DrawRectangle(..., useCamera=false)` | The template has no text rendering; the fallback is a prepared PNG |
+| 10 | ⬜ | | Collider types DAMAGE and PIT | `enum class ColliderType` in `Physics.h`, `Player::OnCollision()` | Only add the types for now |
+| 11 | ⬜ | | Build different collider types from map layer properties | `Map::Load()` (from `Map.cpp:170`), `Properties::GetProperty()`, `AsString()` | e.g. layer property `Collision = platform / damage / pit` |
+| 12 | ⬜ | | Animations: idle, move, jump, fall, die, dash, wallslide | Edit the `.tsx` in Tiled, aliases in `LoadFromTSX()`, `Animation::SetLoop(false)`, `HasFinishedOnce()` | New sprites change the frame size; the collider size follows the config |
+| 13 | ⬜ | | Set the player collider's friction to 0 | Shape definition in `Physics::CreateCapsule()`, Box2D `material.friction` | Otherwise friction sticks the player to walls and breaks the wall slide |
+
+## Tier 3: core gameplay logic
+
+| # | Status | Owner | Task | Useful resources | Hints |
+|---|---|---|---|---|---|
+| 14 | ⬜ | | Parse the object layer and read the spawn point | `Map::Load()`, pugixml `children("objectgroup")`, `x` `y` `name` of `<object>` | The template only parses `<layer>`; for tile objects y is the bottom-left corner |
+| 15 | ⬜ | | Player state machine: Idle / Run / Jump / Fall / Dash / WallSlide / Dead | A custom `enum class PlayerState` | Each state decides which input it accepts, which animation plays and who controls the speed |
+| 16 | ⬜ | | Ground sensor (under the feet) | `physics->AddSensorShape()` (already written) | The hard part: `BeginContact()` only passes a `PhysBody*`, so you can't tell whether the body or the sensor touched |
+| 17 | ⬜ | | Left and right wall sensors | Same as #16 | Use a **counter** (enter +1, leave −1) instead of a bool, so touching several tiles at once still works |
+| 18 | ⬜ | | Merge map colliders | The collider loop in `Map::Load()` | Right now each tile is its own rectangle, so the wall slide catches on seams (ghost collisions); merge neighbouring tiles into long rectangles |
+| 19 | ⬜ | | `Die()` and `Respawn()` | `b2Body_SetTransform()` (wrap it in Physics), `SetLinearVelocity(0,0)` | Only set a flag in the collision callback and teleport in `Update()`; lock input during the death animation; on respawn reset jump count, dash cooldown, last wall, state and camera |
+| 20 | ⬜ | | Clamp the camera to the map + vertical follow | `Player::UpdateCamera()`, `Scene::SetCameraX/Y()`, `map->GetMapSizeInPixels()`, `std::clamp` | `camera.x` is negative; watch the sign |
+| 21 | ⬜ | | F10 god mode | `b2Body_SetGravityScale()`, W/S to move up and down, skip death in `OnCollision` | Cancel dash and wall slide on entry; restore gravity on exit |
+| 22 | ⬜ | | Refactor who controls horizontal speed | `GetPhysicsValues()`, `Move()`, `ApplyPhysics()` | See the note at the top |
+| 23 | ⬜ | | Frame-rate independence test (16 / 32 / 64) | `targetFrameRate` in `config.xml`, `FIXED_TIMESTEP` and `MAX_STEPS` in `Physics.cpp` | Every timer (dash duration, cooldowns…) accumulates dt; test again at the end |
+
+## Tier 4: the three abilities and architecture
+
+| # | Status | Owner | Task | Useful resources | Hints |
+|---|---|---|---|---|---|
+| 24 | ⬜ | | Double jump | `jumpCount`, `maxJumps`, `SetYVelocity(0)` then `ApplyLinearImpulseToCenter()` | Depends on #16; reset on landing; decide whether touching a wall resets it too |
+| 25 | ⬜ | | Dash | `dashTimer`, `dashCooldown`, `SetGravityScale(0)`, `SetLinearVelocity` | Depends on #15 and #22; set the rules: how many in the air, when it recovers, whether it can go up |
+| 26 | ⬜ | | Wall slide | Wall sensors (#17), `GetYVelocity()`, `SetYVelocity()` | Condition: in the air + touching a wall + falling; cap the fall speed at `wallSlideSpeed`. **+y points down** |
+| 27 | ⬜ | | Wall jump | Impulse (up + away from the wall), a short input lock | Without the lock, holding the key towards the wall pulls the player straight back |
+| 28 | ⬜ | | Alternating-wall rule | `lastWallSide = LEFT / RIGHT / NONE` | Wall jump only when the current wall ≠ `lastWallSide`; reset to NONE on landing; decide whether the same wall “can't be grabbed” or “can be grabbed but not jumped from” |
+| 29 | ⬜ | | F9 shows “logic” | `Physics::PostUpdate()`, `SDL_RenderDebugText()` | State name, sensor counters, jump count, dash cooldown, spawn point |
+| 30 | ⬜ | | Level unload / load (groundwork for Assignment 2) | Write `Map::Unload()`, keep the `PhysBody*` and call `physics->DeletePhysBody()`; `entityManager->DestroyEntity()`; `Scene::LoadLevel(n)` | Right now neither `Map::CleanUp()` nor `Player::CleanUp()` destroys colliders |
+| 31 | ⬜ | | Release build | `TargetName = Game` in the `.vcxproj`, xcopy in PostBuild, Release DLLs | Release uses `box2d.dll`, not `box2dd.dll`; test on a computer without Visual Studio |
+
+---
+
+# Art tasks {#art}
+
+Click **＋** to create an art task on GitHub (it gets the `art` label automatically); refresh this page to see it. Tasks without an owner show **⬜ Claim**: click it to open the issue and click *assign yourself* under Assignees. When it's finished, click **🟨 Done →** and then *Close issue* on the issue page; the status turns ✅.
+
+<div id="art-tasks" data-lang="en" data-repo="{{ site.github.repository_nwo }}" data-code-prefix="编程" data-art-exclude="A2,A3" data-art-template="art-task.yml">
   <p class="art-toolbar">
-    <a id="art-add" class="art-add" href="#" title="添加美术任务">＋ 添加美术任务</a>
-    <a id="art-all" href="#">在 GitHub 上查看全部</a>
+    <a id="art-add" class="art-add" href="#" title="Add an art task">＋ Add art task</a>
+    <a id="art-all" href="#">View all on GitHub</a>
   </p>
-  <div id="art-list"><p>正在加载…</p></div>
+  <div id="art-list"><p>Loading…</p></div>
 </div>
 
 <script src="{{ '/assets/tasks.js' | relative_url }}"></script>
 
 ---
 
-## 依赖关系 {#deps}
+## Dependencies {#deps}
 
 ```
-#15 状态机 ─┬─> #22 速度控制权 ─┬─> #25 冲刺
-            │                   └─> #27 贴墙跳 ──> #28 交替规则
-#16 地面传感器 ──> #24 二段跳
-#17 墙面传感器 ──> #26 贴墙下滑 ──> #27
-#18 合并碰撞体 ──> #26
-#10 → #11 → #19 死亡复活 <── #14 出生点
+#15 state machine ─┬─> #22 speed control ─┬─> #25 dash
+                   │                      └─> #27 wall jump ──> #28 alternating rule
+#16 ground sensor ──> #24 double jump
+#17 wall sensors ──> #26 wall slide ──> #27
+#18 merged colliders ──> #26
+#10 → #11 → #19 die / respawn <── #14 spawn point
 ```
 
-## 建议顺序
+## Suggested order
 
-1. 第一、二档 + #14、#19 —— 做完**必做功能**，保底 7–8 分。
-2. 额外功能按 **二段跳 → 冲刺 → 贴墙** 的顺序。
-3. 作业原文：「做了一半的额外功能不算分」—— 每个能力都要做完整、手感好，再写进发布说明。
+1. Tiers 1 and 2 + #14 and #19: this finishes the **required features**, which secures a 7–8.
+2. Then the extras in the order **double jump → dash → wall abilities**.
+3. From the brief: “a half-finished extra does not count”. Finish each ability properly, with good feel, before putting it in the release notes.
 
-## 已由模板完成
+## Already done by the template
 
-- Player 继承 `Entity`，由 `EntityManager` 管理
-- `Move()` / `Jump()` 分函数、Box2D 固定步长
-- 玩家参数（速度、跳跃力、贴图、帧尺寸）从 `config.xml` 读取
-- 动画从 `.tsx` 读取
-- 加载地图时从图层动态生成碰撞体（只生成一次）
-- 帧率上限（关闭 vsync 时 60 FPS）
+- Player inherits from `Entity` and is managed by `EntityManager`
+- Separate `Move()` / `Jump()` functions, Box2D fixed timestep
+- Player parameters (speed, jump force, texture, frame size) read from `config.xml`
+- Animations read from `.tsx`
+- Colliders generated from map layers at load time (only once)
+- Frame-rate cap (60 FPS when vsync is off)

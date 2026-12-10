@@ -1,31 +1,33 @@
 ---
-title: YanAnd 任务清单
-description: 804237 DESVJ · Video Game Development · CITM UPC · 2026-27 — Platformer 各作业的编程与美术任务
+title: YanAnd Task Board
+description: 804237 DESVJ · Video Game Development · CITM UPC · 2026-27 — coding and art tasks for each Platformer assignment
 ---
 
 <link rel="stylesheet" href="{{ '/assets/tasks.css' | relative_url }}">
 
-# 选择作业
+[中文]({{ '/zh/' | relative_url }}){: .lang-switch}
+
+# Choose an assignment
 
 <div class="hub">
   <a class="hub-card" href="{{ '/assignment1/' | relative_url }}">
     <span class="hub-tag">15% · Platformer Alpha</span>
-    <h3>Assignment 1 — 移动与平台</h3>
-    <p>二段跳、冲刺、贴墙跳，地图碰撞，调试键与发布打包。</p>
-    <span class="hub-status">已交付</span>
+    <h3>Assignment 1 — Movement and platforms</h3>
+    <p>Double jump, dash, wall jump, map collisions, debug keys and the release build.</p>
+    <span class="hub-status">Delivered</span>
   </a>
   <a class="hub-card" href="{{ '/assignment2/' | relative_url }}">
     <span class="hub-tag">20% · Platformer Beta</span>
-    <h3>Assignment 2 — 敌人、寻路与存档</h3>
-    <p>地面和飞行敌人、A* 寻路、F5/F6 存档读档、检查点。</p>
-    <span class="hub-status">已交付</span>
+    <h3>Assignment 2 — Enemies, pathfinding and saving</h3>
+    <p>Walking and flying enemies, A* pathfinding, F5/F6 save and load, checkpoints.</p>
+    <span class="hub-status">Delivered</span>
   </a>
   <a class="hub-card" href="{{ '/assignment3/' | relative_url }}">
     <span class="hub-tag">25% · Platformer Gold</span>
-    <h3>Assignment 3 — UI、第二关与优化</h3>
-    <p>道具与收集品、第二关与 Boss、全套界面与 HUD、Tracy 性能优化。</p>
-    <span class="hub-status">进行中</span>
+    <h3>Assignment 3 — UI, second level and optimization</h3>
+    <p>Items and collectibles, a second level with a boss, all screens and the HUD, Tracy profiling.</p>
+    <span class="hub-status">In progress</span>
   </a>
 </div>
 
-每个作业页面的任务状态都来自本仓库的 [GitHub Issues](https://github.com/{{ site.github.repository_nwo }}/issues)。
+The task status on every assignment page comes from this repository's [GitHub Issues](https://github.com/{{ site.github.repository_nwo }}/issues).

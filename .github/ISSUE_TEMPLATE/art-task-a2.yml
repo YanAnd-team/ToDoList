@@ -1,45 +1,45 @@
-name: 美术任务（Assignment 2）
-description: 添加一项 Assignment 2 的美术 / 音频任务，会显示在 Assignment 2 页面的「美术任务」板块
-title: "[美术] "
+name: Art task (Assignment 2) · 美术任务
+description: Add an Assignment 2 art / audio task; it appears in the Art tasks section of the Assignment 2 page · 添加一项 Assignment 2 的美术 / 音频任务
+title: "[Art] "
 labels: ["art", "A2"]
 body:
   - type: dropdown
     id: category
     attributes:
-      label: 类型
+      label: Type · 类型
       options:
-        - 角色精灵图 / 动画
-        - 图块 / Tileset
-        - 背景
-        - 陷阱 / 机关
-        - 特效
-        - 音效 / 音乐
-        - 其他
+        - Character sprites / animation · 角色精灵图 / 动画
+        - Tiles / tileset · 图块 / Tileset
+        - Background · 背景
+        - Traps / mechanisms · 陷阱 / 机关
+        - Effects · 特效
+        - Sound / music · 音效 / 音乐
+        - Other · 其他
     validations:
       required: true
   - type: textarea
     id: description
     attributes:
-      label: 任务描述
-      description: 要做什么、给谁用
-      placeholder: 例：飞行骷髅的死亡动画，6 帧
+      label: Task description · 任务描述
+      description: What to make and who it is for · 要做什么、给谁用
+      placeholder: "e.g. Flying skull death animation, 6 frames · 飞行骷髅的死亡动画，6 帧"
     validations:
       required: true
   - type: input
     id: spec
     attributes:
-      label: 规格
-      description: 尺寸、帧数、格式等（和 config.xml / .tsx 对应）
-      placeholder: 例：32×32，4 帧，PNG
+      label: Spec · 规格
+      description: Size, frame count, format, etc. (matching config.xml / .tsx) · 尺寸、帧数、格式等（和 config.xml / .tsx 对应）
+      placeholder: "e.g. 32×32, 4 frames, PNG"
   - type: input
     id: related
     attributes:
-      label: 对应的编程任务
-      description: 编程清单里的编号
-      placeholder: 例：#13、#25
+      label: Related coding task · 对应的编程任务
+      description: Number in the coding task list · 编程清单里的编号
+      placeholder: "e.g. #13, #25"
   - type: input
     id: license
     attributes:
-      label: 来源 / 授权
-      description: 自己画的，或者素材网站链接和授权类型（发布时授权文件要放在素材旁边）
-      placeholder: 例：Kenney, CC0
+      label: Source / licence · 来源 / 授权
+      description: Your own work, or the asset site link and licence type (licence files go next to the asset in the release) · 自己画的，或者素材网站链接和授权类型（发布时授权文件要放在素材旁边）
+      placeholder: "e.g. Kenney, CC0"

@@ -1,145 +1,145 @@
 ---
-title: Assignment 2 — 敌人、寻路与存档
-description: Platformer Beta · 两种敌人、A* 寻路、F5/F6 存档读档、检查点
+title: Assignment 2 — Enemies, pathfinding and saving
+description: Platformer Beta · two enemy types, A* pathfinding, F5/F6 save and load, checkpoints
 ---
 
 <link rel="stylesheet" href="{{ '/assets/tasks.css' | relative_url }}">
 
-[← 返回主页]({{ '/' | relative_url }}){: .back-home}
+[← Home]({{ '/' | relative_url }}){: .back-home} · [中文]({{ '/zh/assignment2/' | relative_url }}){: .lang-switch}
 
-# Assignment 2 — 任务清单
+# Assignment 2 — Task list
 
-[编程任务](#coding) · [美术任务](#art) · [依赖关系](#deps)
+[Coding tasks](#coding) · [Art tasks](#art) · [Dependencies](#deps)
 
-# 编程任务 {#coding}
+# Coding tasks {#coding}
 
-对照作业要求（*GameDevelopment-Assignment2.pdf*）和现在的代码整理的**编程任务**，按由易到难排列。占总评 20%，在 Assignment 1 的平台游戏上继续做。
+The **coding tasks**, taken from the assignment brief (*GameDevelopment-Assignment2.pdf*) and the current code, ordered from easiest to hardest. Worth 20% of the final grade; it builds on the Assignment 1 platformer.
 
-**已经有的：** `dungeon.tmx` 的 `Objects` 层已经放好了 6 个 `Skeleton`（地面敌人）、7 个 `FlyingSkull`（飞行敌人）和 3 个 `Checkpoint`，有的还带 `patrolRange` 属性 —— 出生点直接从这里读，不用重新摆。
+**Already in place:** the `Objects` layer of `dungeon.tmx` already holds 6 `Skeleton` (walking enemies), 7 `FlyingSkull` (flying enemies) and 3 `Checkpoint` objects, some with a `patrolRange` property. Read the spawn points from there instead of placing them again.
 
-**状态图例：** ⬜ 未开始 · 🟨 进行中（已分配负责人） · ✅ 完成（Issue 已关闭）
+**Status legend:** ⬜ not started · 🟨 in progress (owner assigned) · ✅ done (issue closed)
 
-**怎么用：** 和 Assignment 1 一样 —— 点某一行的 **⬜ 认领**，提交打开的 Issue（标题以 `[A2 编程 #N]` 开头），在 Issue 里分配负责人；做完点 **🟨 完成 →**，在 Issue 页面点 *Close issue*。
-
----
-
-## 开工前必读：三个会影响全局的决定
-
-1. **每个敌人要有一个固定 ID。** 存档要记录「哪个敌人死了」，所以敌人需要一个每次加载都一样的编号。最省事的是用 Tiled 对象自带的 `id`（`<object id="53" ...>`）。
-2. **敌人死了不要真的删掉。** 测试流程是：杀一个敌人 → F5 → 再杀一个 → F6。读档时第二个敌人要**活过来**。如果它已经被 `DestroyEntity()` 删掉，就得重新创建，很麻烦。更简单的做法：死后只是「停用」（不更新、不绘制、碰撞体关掉），读档时再启用。
-3. **存档写到单独的文件。** 比如 exe 旁边的 `save_game.xml`，**绝对不要写回 `Assets/Maps/dungeon.tmx`** —— 老师会对比游戏前后的 Assets 文件夹，地图变了就是「实现得不好」。
+**How to use:** same as Assignment 1. Click **⬜ Claim** on a row, submit the issue that opens (its title starts with `[A2 Code #N]`) and assign an owner in it. When done, click **🟨 Done →** and *Close issue* on the issue page.
 
 ---
 
-## 第一档：改几行就能完成
+## Read first: three decisions that affect everything
 
-| # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
-|---|---|---|---|---|---|
-| 1 | ⬜ | | `EntityType` 加上两种敌人和检查点 | `Entity.h` 的 `enum class EntityType`、`EntityManager::CreateEntity()` 的 switch | 现在只有 `PLAYER`、`ITEM` |
-| 2 | ⬜ | | 新音效的路径放进 `config.xml` | `Audio::LoadFx()`、Assignment 1 #3 的读取写法 | 需要：跳跃、杀敌、检查点；背景音乐确认已经在播放 |
-| 3 | ⬜ | | 跳跃音效 | `Audio::PlayFx()`、玩家状态机里进入 JUMP / DOUBLE_JUMP 的地方 | 放在「进入状态时只做一次」的函数里，不要每帧播 |
-| 4 | ⬜ | | 帮助菜单（H）加上 F5 / F6 两行 | `HELP_TEXT` | 作业要求 H 列出全部按键 |
-| 5 | ⬜ | | 在 Tiled 里加导航层 | Tiled 新建 tile 层，图层属性如 `Navigation = true`，用一种图块标「可通行」 | 这一层不画出来（加载时跳过绘制）。地面敌人和飞行敌人能去的地方不同，可以用两种图块或两个图层区分 |
-| 6 | ⬜ | | `WorldToMap(x, y)`：像素坐标 → 格子坐标 | `Map::MapToWorld()` 的反过程 | 整数除以 `tileWidth` / `tileHeight`；敌人和玩家的位置都要先换成格子才能寻路 |
-
-## 第二档：敌人本体
-
-| # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
-|---|---|---|---|---|---|
-| 7 | ⬜ | | 读取导航层，提供 `IsWalkable(i, j)` | `Map::Load()` 里的图层循环、`MapLayer::Get(i, j)`、`Properties::GetProperty()` | 越界的格子返回 false。**不要在代码里写一张网格**，必须来自地图 |
-| 8 | ⬜ | | 敌人类结构：`WalkingEnemy`、`FlyingEnemy` | `Entity.h`、`Player.h` 的写法 | **必须是两个类**。可以有一个共同的 `Enemy : Entity` 基类放公共部分（感知、路径、ID），两个子类各自实现移动 |
-| 9 | ⬜ | | 从 `Objects` 层读取敌人出生点并创建 | 已有的对象层解析、`type="Skeleton"` / `type="FlyingSkull"`、对象 `id`、`patrolRange` 属性 | 坐标写死在代码里属于「实现得不好」；把对象 `id` 存进敌人，见页首第 1 条 |
-| 10 | ⬜ | | 敌人的碰撞体、贴图和动画参数放进 `config.xml` | `Physics::CreateCircle/Rectangle`、`ColliderType` 加 `ENEMY`、`.tsx` 动画 | 飞行敌人重力为 0（`b2Body_SetGravityScale`） |
-| 11 | ⬜ | | 敌人碰到玩家 → 玩家死亡 | `Player::OnCollision()`、`ColliderType::ENEMY`、已有的 `Die()` | F10 上帝模式下不死 |
-| 12 | ⬜ | | 踩头杀敌 | 玩家脚底传感器、玩家 y 速度 > 0（**+y 向下**）、杀敌后给玩家一个向上的弹跳 | 要分清「踩到头」和「侧面撞上」：看玩家是不是正在下落、脚是不是在敌人上方 |
-| 13 | ⬜ | | 敌人死亡：死亡动画或特效 + 音效，然后停用 | `Animation::SetLoop(false)`、`HasFinishedOnce()`、杀敌音效 | 见页首第 2 条：停用而不是删除；死亡后关掉碰撞体，否则尸体还能杀人 |
-
-## 第三档：寻路与感知
-
-| # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
-|---|---|---|---|---|---|
-| 14 | ⬜ | | A* 寻路 | 新建 `Pathfinding` 类、`std::priority_queue`、`cameFrom` 表、曼哈顿距离作启发函数 | 先用**固定的起点和终点**测试，确认路会绕过墙；邻居规则做成可替换的（#17、#18 需要两套规则） |
-| 15 | ⬜ | | F9 画出每个敌人当前的路径 | `Render::DrawRectangle()` / `DrawLine()`、`MapToWorld()` | 「算了但没画出来」属于实现得不好；老师会看路径随玩家移动而变化 |
-| 16 | ⬜ | | 玩家移动时重新寻路 | 记录上次的目标格子 | 玩家换了格子才重算，或者每隔一小段时间算一次，不要每帧每个敌人都算 |
-| 17 | ⬜ | | 飞行敌人：沿路径飞 | 下一个路径点的格子中心、`SetLinearVelocity(方向 × 速度)` | 到达当前点（距离足够小）就换下一个点；邻居只能是「空中可通行」的格子 |
-| 18 | ⬜ | | 地面敌人：寻路规则 | #14 的邻居函数 | 能左右走到「脚下有地」的格子，能往下掉，**不能往上**（除非做额外功能「会跳的敌人」） |
-| 19 | ⬜ | | 地面敌人：沿路径走 | 只设 x 速度，y 交给重力 | 下一个点在下方时直接走出平台边让它掉下去 |
-| 20 | ⬜ | | 感知范围 + 巡逻 / 追击状态机 | `enum class EnemyState { PATROL, CHASE, DEAD }`，和玩家状态机一样的写法 | 进入范围 → 追；**离开范围要回到巡逻**，「永远不回巡逻」属于实现得不好。范围半径放 config |
-| 21 | ⬜ | | 巡逻行为 | `patrolRange` 属性、记住出生点 | 地面敌人在出生点左右来回走；飞行敌人来回飘；追丢后用寻路回到巡逻区域 |
-
-## 第四档：存档、检查点与测试
-
-| # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
-|---|---|---|---|---|---|
-| 22 | ⬜ | | 存档文件位置与格式 | `pugi::xml_document`、`save_file()`、`config.xml` 里配置存档路径 | exe 旁边的 `save_game.xml`，见页首第 3 条 |
-| 23 | ⬜ | | F5 存档 | 玩家位置；每个敌人的 ID、位置、是否死亡 | 可以给 `Entity` 加 `SaveState(node)` / `LoadState(node)` 虚函数，每个实体自己负责存读 |
-| 24 | ⬜ | | F6 读档 | `b2Body_SetTransform()`、速度清零、按 ID 找到敌人 | 存档里死了的敌人 → 停用；存档里活着、现在死了的敌人 → **复活**；没有存档文件时什么都不做 |
-| 25 | ⬜ | | 检查点实体：经过时自动存档 + 设复活点 | 传感器碰撞体、`Checkpoint` 对象、检查点音效 | 必须有画面或声音反馈（比如火把点亮 + 音效）；每个检查点只触发一次 |
-| 26 | ⬜ | | 死亡后回到最后一个检查点 | Assignment 1 的 `Respawn()` | 没经过检查点时回到起点；想清楚敌人要不要一起重置 |
-| 27 | ⬜ | | F9 显示敌人的逻辑信息 | 已有的 F9 面板、`SDL_RenderDebugText()` | 敌人状态（巡逻 / 追击）、感知范围的圆、敌人 ID |
-| 28 | ⬜ | | 帧率无关测试（16 / 32 / 64），包括敌人 | `config.xml` 的 `targetFrameRate` | 敌人速度、寻路重算间隔、死亡动画计时都要和 dt 有关 |
-| 29 | ⬜ | | 地图不被修改的测试 | 游戏前后对比 `Assets` 文件夹（比如 `git status`） | 玩一局，存档读档几次，Assets 不能有任何变化 |
-
-## 第五档：发布与提交
-
-| # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
-|---|---|---|---|---|---|
-| 30 | ⬜ | | Release 打包 `YanAnd-Platformer-Beta.zip` | 无 | Game.exe（Release）、config.xml、Assets/、需要的 DLL、LICENSE、README.md；不能有多余文件 |
-| 31 | ⬜ | | README + 发布说明 | GitHub Release 页面 | 游戏介绍、玩法、调试键、本次实现的功能、额外功能。**这次自己写，不要用自动生成的 PR 列表** |
-| 32 | ⬜ | | 一页分工说明 + URL 文本文件 | 本页的 Issue 记录、提交历史 | 上传到 Atenea 的「Assignment 2」；Assignment 1 漏交过，这次别忘 |
-| 33 | ⬜ | | 在没装 VS 的电脑上测试 zip | 解压后直接运行 | 按老师的测试流程走一遍：寻路、F9 路径、F5/F6、检查点、感知、帧率 |
-
-## 额外功能：拿 9–10 分（至少一个，必须做完整）
-
-| # | 状态 | 负责人 | 任务 | 可能用到的资源 | 提示 |
-|---|---|---|---|---|---|
-| 34 | ⬜ | | 会跳平台的地面敌人 | #18 的邻居规则加「向上跳」、冲量 | 寻路里要知道跳多高、多远能到 |
-| 35 | ⬜ | | 视线感知（隔墙看不见） | Box2D 射线 `b2World_CastRay`，或在格子上画线检测 | 在感知范围内**而且**看得到才追 |
-| 36 | ⬜ | | 限制每帧寻路计算量 | 寻路请求队列、每帧最多处理 N 个 | 发布说明里要写测量结果（比如多少敌人、每帧多少 ms） |
-| 37 | ⬜ | | 修好 Assignment 1 没做好的地方 | Assignment 1 页面的未完成项 | 比如单向平台；要在发布说明里写清楚修了什么 |
+1. **Every enemy needs a fixed ID.** The save file has to record which enemies are dead, so each enemy needs a number that is the same on every load. The simplest choice is the Tiled object's own `id` (`<object id="53" ...>`).
+2. **Don't actually delete dead enemies.** The test is: kill one enemy → F5 → kill another → F6. After loading, the second enemy must be **alive again**. If it was removed with `DestroyEntity()`, it has to be recreated, which is a lot of work. It is simpler to only *deactivate* it on death (no update, no draw, collider off) and reactivate it on load.
+3. **Save to a separate file.** For example `save_game.xml` next to the exe. **Never write back into `Assets/Maps/dungeon.tmx`**: the teacher compares the Assets folder before and after playing, and a changed map counts as “poorly implemented”.
 
 ---
 
-# 美术任务 {#art}
+## Tier 1: a few lines each
 
-点 **＋** 新建一个 Assignment 2 的美术任务（会自动带上 `art` 和 `A2` 标签）。认领和完成的方式和 Assignment 1 一样。
+| # | Status | Owner | Task | Useful resources | Hints |
+|---|---|---|---|---|---|
+| 1 | ⬜ | | Add the two enemy types and the checkpoint to `EntityType` | `enum class EntityType` in `Entity.h`, the switch in `EntityManager::CreateEntity()` | Right now it only has `PLAYER` and `ITEM` |
+| 2 | ⬜ | | Put the new sound paths in `config.xml` | `Audio::LoadFx()`, how Assignment 1 #3 reads them | Needed: jump, enemy kill, checkpoint; check that the background music already plays |
+| 3 | ⬜ | | Jump sound | `Audio::PlayFx()`, where the player state machine enters JUMP / DOUBLE_JUMP | Play it in the “once on entering the state” function, not every frame |
+| 4 | ⬜ | | Add F5 / F6 to the help menu (H) | `HELP_TEXT` | The brief requires H to list every key |
+| 5 | ⬜ | | Add a navigation layer in Tiled | New tile layer in Tiled with a layer property such as `Navigation = true`; one tile marks “walkable” | Don't draw this layer (skip it when drawing). Walking and flying enemies can reach different places, so use two tiles or two layers |
+| 6 | ⬜ | | `WorldToMap(x, y)`: pixel position → tile position | The reverse of `Map::MapToWorld()` | Integer division by `tileWidth` / `tileHeight`; enemy and player positions must be converted to tiles before pathfinding |
 
-<div id="art-tasks" data-repo="{{ site.github.repository_nwo }}" data-code-prefix="A2 编程" data-art-label="A2" data-art-template="art-task-a2.yml">
+## Tier 2: the enemies themselves
+
+| # | Status | Owner | Task | Useful resources | Hints |
+|---|---|---|---|---|---|
+| 7 | ⬜ | | Read the navigation layer and provide `IsWalkable(i, j)` | The layer loop in `Map::Load()`, `MapLayer::Get(i, j)`, `Properties::GetProperty()` | Out-of-bounds tiles return false. **Don't write a grid in code**; it must come from the map |
+| 8 | ⬜ | | Enemy class structure: `WalkingEnemy`, `FlyingEnemy` | `Entity.h`, how `Player.h` is written | **Must be two classes.** A shared `Enemy : Entity` base can hold the common parts (perception, path, ID); each subclass implements its own movement |
+| 9 | ⬜ | | Read enemy spawns from the `Objects` layer and create them | The existing object-layer parsing, `type="Skeleton"` / `type="FlyingSkull"`, object `id`, the `patrolRange` property | Hard-coded positions count as “poorly implemented”; store the object `id` in the enemy (see note 1) |
+| 10 | ⬜ | | Enemy collider, texture and animation parameters in `config.xml` | `Physics::CreateCircle/Rectangle`, add `ENEMY` to `ColliderType`, `.tsx` animations | Flying enemies have gravity 0 (`b2Body_SetGravityScale`) |
+| 11 | ⬜ | | Enemy touches player → player dies | `Player::OnCollision()`, `ColliderType::ENEMY`, the existing `Die()` | Not in F10 god mode |
+| 12 | ⬜ | | Kill enemies by stomping | Player foot sensor, player y velocity > 0 (**+y points down**), bounce the player up after the kill | Tell “landed on the head” apart from “bumped into the side”: is the player falling, and are the feet above the enemy? |
+| 13 | ⬜ | | Enemy death: animation or effect + sound, then deactivate | `Animation::SetLoop(false)`, `HasFinishedOnce()`, kill sound | See note 2: deactivate, don't delete; turn the collider off after death, or the corpse can still kill |
+
+## Tier 3: pathfinding and perception
+
+| # | Status | Owner | Task | Useful resources | Hints |
+|---|---|---|---|---|---|
+| 14 | ⬜ | | A* pathfinding | A new `Pathfinding` class, `std::priority_queue`, a `cameFrom` table, Manhattan distance as the heuristic | Test with a **fixed start and goal** first and check that the path goes around walls; make the neighbour rule swappable (#17 and #18 need two rule sets) |
+| 15 | ⬜ | | F9 draws each enemy's current path | `Render::DrawRectangle()` / `DrawLine()`, `MapToWorld()` | “Computed but not drawn” counts as poorly implemented; the teacher watches the path change as the player moves |
+| 16 | ⬜ | | Recompute the path when the player moves | Remember the last goal tile | Only recompute when the player changes tile, or every short interval; don't run it for every enemy every frame |
+| 17 | ⬜ | | Flying enemy: follow the path | Centre of the next path tile, `SetLinearVelocity(direction × speed)` | Switch to the next point once close enough; neighbours are only “walkable in the air” tiles |
+| 18 | ⬜ | | Walking enemy: pathfinding rules | The neighbour function from #14 | Can walk left/right onto tiles with ground underneath, can fall down, **can't go up** (unless you build the “jumping enemy” extra) |
+| 19 | ⬜ | | Walking enemy: follow the path | Only set x velocity, leave y to gravity | When the next point is below, just walk off the platform edge and fall |
+| 20 | ⬜ | | Perception radius + patrol / chase state machine | `enum class EnemyState { PATROL, CHASE, DEAD }`, written like the player state machine | Enter the radius → chase; **leaving it must return to patrol** (“never goes back to patrol” counts as poorly implemented). Radius in the config |
+| 21 | ⬜ | | Patrol behaviour | The `patrolRange` property, remember the spawn point | Walking enemies pace left and right around their spawn; flying enemies drift back and forth; after losing the player, pathfind back to the patrol area |
+
+## Tier 4: saving, checkpoints and testing
+
+| # | Status | Owner | Task | Useful resources | Hints |
+|---|---|---|---|---|---|
+| 22 | ⬜ | | Save file location and format | `pugi::xml_document`, `save_file()`, save path set in `config.xml` | `save_game.xml` next to the exe (see note 3) |
+| 23 | ⬜ | | F5 save | Player position; each enemy's ID, position and dead flag | Add `SaveState(node)` / `LoadState(node)` virtual functions to `Entity` so each entity saves and loads itself |
+| 24 | ⬜ | | F6 load | `b2Body_SetTransform()`, zero the velocity, find enemies by ID | Dead in the save → deactivate; alive in the save but dead now → **revive**; no save file → do nothing |
+| 25 | ⬜ | | Checkpoint entity: autosave + set respawn point when passed | Sensor collider, `Checkpoint` objects, checkpoint sound | Needs visual or audio feedback (e.g. a torch lights up + sound); each checkpoint triggers only once |
+| 26 | ⬜ | | After death, return to the last checkpoint | `Respawn()` from Assignment 1 | Without a checkpoint, go back to the start; decide whether enemies reset too |
+| 27 | ⬜ | | F9 shows enemy logic | The existing F9 overlay, `SDL_RenderDebugText()` | Enemy state (patrol / chase), the perception circle, enemy ID |
+| 28 | ⬜ | | Frame-rate independence test (16 / 32 / 64), including enemies | `targetFrameRate` in `config.xml` | Enemy speed, path recompute interval and death animation timers all depend on dt |
+| 29 | ⬜ | | Test that the map is not modified | Compare the `Assets` folder before and after playing (e.g. `git status`) | Play a round, save and load a few times; Assets must not change at all |
+
+## Tier 5: release and submission
+
+| # | Status | Owner | Task | Useful resources | Hints |
+|---|---|---|---|---|---|
+| 30 | ⬜ | | Release package `YanAnd-Platformer-Beta.zip` | — | Game.exe (Release), config.xml, Assets/, the required DLLs, LICENSE, README.md; no extra files |
+| 31 | ⬜ | | README + release notes | GitHub Release page | Game description, how to play, debug keys, features in this release, extras. **Write them yourselves this time, not the auto-generated PR list** |
+| 32 | ⬜ | | One-page division of work + URL text file | The issue history on this page, the commit history | Upload to “Assignment 2” on Atenea; these were missed in Assignment 1, so don't forget them |
+| 33 | ⬜ | | Test the zip on a computer without Visual Studio | Unzip and run directly | Walk through the teacher's test procedure: pathfinding, F9 paths, F5/F6, checkpoints, perception, frame rate |
+
+## Extras: for a 9–10 (at least one, fully finished)
+
+| # | Status | Owner | Task | Useful resources | Hints |
+|---|---|---|---|---|---|
+| 34 | ⬜ | | Walking enemy that jumps between platforms | Add “jump up” to the #18 neighbour rule, impulses | The pathfinder needs to know how high and how far a jump reaches |
+| 35 | ⬜ | | Line-of-sight perception (can't see through walls) | Box2D ray cast `b2World_CastRay`, or a line check on the tile grid | Chase only when the player is in range **and** visible |
+| 36 | ⬜ | | Limit pathfinding work per frame | A path request queue, at most N per frame | The release notes must include measurements (e.g. number of enemies, ms per frame) |
+| 37 | ⬜ | | Fix what didn't work in Assignment 1 | Unfinished items on the Assignment 1 page | e.g. one-way platforms; state clearly in the release notes what was fixed |
+
+---
+
+# Art tasks {#art}
+
+Click **＋** to create an Assignment 2 art task (it gets the `art` and `A2` labels automatically). Claiming and finishing work the same way as in Assignment 1.
+
+<div id="art-tasks" data-lang="en" data-repo="{{ site.github.repository_nwo }}" data-code-prefix="A2 编程" data-art-label="A2" data-art-template="art-task-a2.yml">
   <p class="art-toolbar">
-    <a id="art-add" class="art-add" href="#" title="添加美术任务">＋ 添加美术任务</a>
-    <a id="art-all" href="#">在 GitHub 上查看全部</a>
+    <a id="art-add" class="art-add" href="#" title="Add an art task">＋ Add art task</a>
+    <a id="art-all" href="#">View all on GitHub</a>
   </p>
-  <div id="art-list"><p>正在加载…</p></div>
+  <div id="art-list"><p>Loading…</p></div>
 </div>
 
 <script src="{{ '/assets/tasks.js' | relative_url }}"></script>
 
 ---
 
-## 依赖关系 {#deps}
+## Dependencies {#deps}
 
 ```
-#5 导航层 ──> #7 IsWalkable ──> #14 A* ─┬─> #15 F9 画路径
-#6 WorldToMap ─────────────────────────┤
-                                       ├─> #17 飞行敌人沿路径飞
-                                       └─> #18 地面寻路规则 ──> #19 地面敌人沿路径走
-#1 EntityType ──> #8 敌人类 ──> #9 从地图生成 ──> #20 感知状态机 ──> #21 巡逻
-                       └──> #12 踩头 ──> #13 死亡停用 ──┐
-#22 存档文件 ──> #23 F5 ──> #24 F6 <────────────────────┘
-                   └──> #25 检查点 ──> #26 死亡回检查点
+#5 nav layer ──> #7 IsWalkable ──> #14 A* ─┬─> #15 F9 path drawing
+#6 WorldToMap ─────────────────────────────┤
+                                           ├─> #17 flying enemy follows path
+                                           └─> #18 walking rules ──> #19 walking enemy follows path
+#1 EntityType ──> #8 enemy classes ──> #9 spawn from map ──> #20 perception FSM ──> #21 patrol
+                       └──> #12 stomp ──> #13 death / deactivate ──┐
+#22 save file ──> #23 F5 ──> #24 F6 <──────────────────────────────┘
+                   └──> #25 checkpoint ──> #26 respawn at checkpoint
 ```
 
-## 建议顺序
+## Suggested order
 
-1. #5–#7、#14、#15：先让一条固定的路径在 F9 里画出来，确认能绕墙。
-2. 飞行敌人（#17）比地面敌人（#18、#19）简单，先做它。
-3. #20、#21 感知和巡逻，然后 #12、#13 击杀。
-4. #22–#26 存档和检查点，最后 #28、#29 测试和第五档发布。
-5. 必做功能全部能用（7–8 分）之后，再挑一个额外功能做完整。
+1. #5–#7, #14, #15: first get one fixed path drawn with F9 and check that it goes around walls.
+2. The flying enemy (#17) is simpler than the walking one (#18, #19); do it first.
+3. #20, #21 perception and patrol, then #12, #13 killing.
+4. #22–#26 saving and checkpoints, then #28, #29 testing and the Tier 5 release.
+5. Once every required feature works (7–8), pick one extra and finish it properly.
 
-## 建议分工
+## Suggested split
 
-- **A：** 寻路和两种敌人（#5–#7、#14–#21）
-- **B：** 存档读档、检查点、音频、调试键（#2–#4、#22–#29）
+- **A:** pathfinding and the two enemies (#5–#7, #14–#21)
+- **B:** save/load, checkpoints, audio, debug keys (#2–#4, #22–#29)
 
-两人之间唯一的接口是「每个敌人要存哪些数据」（ID、位置、是否死亡）—— 先一起定好 #23 的 `SaveState` / `LoadState` 函数长什么样。分工说明（#32）可以直接照这个写。
+The only interface between the two is “which data each enemy saves” (ID, position, dead flag). Agree on the `SaveState` / `LoadState` signatures from #23 first. The division-of-work document (#32) can follow this split.
