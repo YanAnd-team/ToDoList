@@ -18,6 +18,12 @@ description: 804237 DESVJ · Video Game Development · CITM UPC · 2026-27 — P
     <span class="hub-tag">20% · Platformer Beta</span>
     <h3>Assignment 2 — 敌人、寻路与存档</h3>
     <p>地面和飞行敌人、A* 寻路、F5/F6 存档读档、检查点。</p>
+    <span class="hub-status">已交付</span>
+  </a>
+  <a class="hub-card" href="{{ '/assignment3/' | relative_url }}">
+    <span class="hub-tag">25% · Platformer Gold</span>
+    <h3>Assignment 3 — UI、第二关与优化</h3>
+    <p>道具与收集品、第二关与 Boss、全套界面与 HUD、Tracy 性能优化。</p>
     <span class="hub-status">进行中</span>
   </a>
 </div>

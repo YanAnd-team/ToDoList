@@ -91,7 +91,7 @@ description: Platformer Alpha · 玩家能力、地图碰撞、调试键与发�
 
 点 **＋** 在 GitHub 上新建一个美术任务（会自动带上 `art` 标签），刷新本页就能看到。还没人负责的任务会显示 **⬜ 认领**，点它打开 Issue，在右侧 Assignees 点 *assign yourself* 即可；做完后点 **🟨 完成 →**，在 Issue 页面点 *Close issue*，状态就会变成 ✅。
 
-<div id="art-tasks" data-repo="{{ site.github.repository_nwo }}" data-code-prefix="编程" data-art-exclude="A2" data-art-template="art-task.yml">
+<div id="art-tasks" data-repo="{{ site.github.repository_nwo }}" data-code-prefix="编程" data-art-exclude="A2,A3" data-art-template="art-task.yml">
   <p class="art-toolbar">
     <a id="art-add" class="art-add" href="#" title="添加美术任务">＋ 添加美术任务</a>
     <a id="art-all" href="#">在 GitHub 上查看全部</a>
